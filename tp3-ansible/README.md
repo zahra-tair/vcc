@@ -153,3 +153,18 @@ Preuves des exécutions :
 
 - Redémarrer systématiquement coupe les connexions en cours et provoque une interruption de service inutile ;
   reload applique la nouvelle configuration sans coupure, et seulement quand elle a réellement changé.
+
+## Exercice 10 : rôles réutilisables
+
+Rôles créés avec ansible-galaxy role init : common, nginx, postgresql et minio (ces deux derniers sont complétés aux
+exercices 11 et 12). Les tâches des exercices 4 à 9 ont été déplacées dans roles/common et roles/nginx ; les templates
+sont dans roles/nginx/templates (donc référencés sans ../templates) et le handler dans roles/nginx/handlers.
+
+Fichiers : roles/common, roles/nginx, site.yml (play common sur all, play nginx sur webservers) et requirements.yml.
+
+Résultat : ansible-playbook site.yml --syntax-check valide ; deux exécutions avec failed=0 et changed=0 ;
+la page HTTP répond toujours sur le port 80 et sur le virtual host (port 8080).
+
+- Les variables personnalisables sont dans defaults/main.yml parce que ce sont les valeurs de plus faible priorité :
+  l'inventaire (group_vars, host_vars) ou la ligne de commande les remplace facilement. Les variables de vars/ du rôle
+  ont une priorité élevée, donc difficiles à remplacer sans modifier le rôle : elles servent aux constantes internes.

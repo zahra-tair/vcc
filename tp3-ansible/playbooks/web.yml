@@ -1,0 +1,60 @@
+# playbooks/web.yml
+---
+- name: Déployer le serveur Web
+  hosts: webservers
+  become: true
+  tasks:
+    - ansible.builtin.apt:
+        name: nginx
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+    - ansible.builtin.service:
+        name: nginx
+        state: started
+        enabled: true
+    - name: Générer la page Web
+      ansible.builtin.template:
+        src: ../templates/index.html.j2
+        dest: /var/www/html/index.html
+        mode: '0644'
+    - name: Créer le document root
+      ansible.builtin.file:
+        path: "{{ document_root }}"
+        state: directory
+        mode: '0755'
+    - name: Générer la page du virtual host
+      ansible.builtin.template:
+        src: ../templates/index.html.j2
+        dest: "{{ document_root }}/index.html"
+        mode: '0644'
+    - name: Configuration Nginx avec retour arrière
+      block:
+        - name: Déployer la configuration Nginx
+          ansible.builtin.template:
+            src: ../templates/nginx.conf.j2
+            dest: /etc/nginx/conf.d/fsaccloud.conf
+            mode: '0644'
+            backup: true
+          register: nginx_conf
+          notify: Recharger Nginx
+        - name: Valider la configuration Nginx
+          ansible.builtin.command: nginx -t
+          changed_when: false
+      rescue:
+        - name: Restaurer la configuration précédente
+          ansible.builtin.copy:
+            src: "{{ nginx_conf.backup_file }}"
+            dest: /etc/nginx/conf.d/fsaccloud.conf
+            remote_src: true
+            mode: '0644'
+          when: nginx_conf.backup_file is defined
+        - name: Arrêter avec une erreur explicite
+          ansible.builtin.fail:
+            msg: "Configuration Nginx invalide : configuration précédente restaurée"
+  handlers:
+    - name: Recharger le service Nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+      listen: Recharger Nginx

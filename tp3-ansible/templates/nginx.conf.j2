@@ -1,0 +1,7 @@
+# templates/nginx.conf.j2
+server {
+    listen {{ web_port }};
+    server_name {{ server_name }};
+    root {{ document_root }};
+    index index.html;
+}

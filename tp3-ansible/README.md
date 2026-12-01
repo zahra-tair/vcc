@@ -118,3 +118,38 @@ Résultats :
   distributions (apt pour Debian et Ubuntu, dnf pour RedHat et Rocky) au lieu d'échouer sur la mauvaise.
 - item représente l'élément courant de la liste parcourue par loop ; item.name et item.shell accèdent
   aux champs d'un élément quand la liste contient des dictionnaires.
+
+## Exercice 7 : déployer Nginx
+
+Fichier : playbooks/web.yml (installation de nginx avec apt, service démarré et activé, page d'accueil).
+Après modification de la page, seul le module copy passe en changed ; curl sur l'IP de web01 retourne la nouvelle page.
+
+- started démarre le service maintenant ; enabled le fait démarrer automatiquement à chaque démarrage de la machine.
+
+## Exercice 8 : templates Jinja2
+
+Fichiers : templates/index.html.j2, templates/nginx.conf.j2, inventory/group_vars/webservers.yml
+(web_port, server_name, document_root) et playbooks/web.yml.
+
+La page affiche des facts propres à chaque machine (nom, distribution, IP, mémoire). Le virtual host est déployé dans
+/etc/nginx/conf.d/fsaccloud.conf avec une sauvegarde de l'ancien fichier (backup: true).
+Vérification : curl -H "Host: fsaccloud.local" http://192.168.122.101:8080 retourne la page.
+
+- Un template évalue les expressions {{ variable }} et les facts, donc le même fichier produit un résultat adapté à chaque
+  machine ; copy dépose le fichier tel quel, sans substitution.
+
+## Exercice 9 : handlers et idempotence
+
+La configuration Nginx notifie le handler Recharger Nginx, exécuté en fin de play seulement si le fichier a changé.
+Un bloc block / rescue valide la configuration avec nginx -t et restaure la sauvegarde si elle est invalide.
+
+Preuves des exécutions :
+
+- Exécutions 1 et 2 sans changement : changed=0, aucun handler.
+- web_port passé à 8081 : le handler recharge Nginx et la page répond sur le port 8081.
+- web_port passé à abc (invalide) : nginx -t échoue, la configuration précédente est restaurée (rescued=1),
+  nginx -t est de nouveau valide et la page reste servie.
+- Retour à 8080 : le handler recharge Nginx, la page répond sur le port 8080.
+
+- Redémarrer systématiquement coupe les connexions en cours et provoque une interruption de service inutile ;
+  reload applique la nouvelle configuration sans coupure, et seulement quand elle a réellement changé.

@@ -1,2 +1,4 @@
 ---
-# defaults file for roles/postgresql
+postgresql_packages: [postgresql, python3-psycopg2, acl]
+db_name: fsaccloud
+db_user: fsacapp

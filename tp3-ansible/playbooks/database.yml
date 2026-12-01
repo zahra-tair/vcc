@@ -1,0 +1,6 @@
+# playbooks/database.yml
+---
+- name: Déployer PostgreSQL
+  hosts: dbservers
+  become: true
+  roles: [postgresql]

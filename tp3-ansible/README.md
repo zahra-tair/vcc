@@ -168,3 +168,27 @@ la page HTTP répond toujours sur le port 80 et sur le virtual host (port 8080).
 - Les variables personnalisables sont dans defaults/main.yml parce que ce sont les valeurs de plus faible priorité :
   l'inventaire (group_vars, host_vars) ou la ligne de commande les remplace facilement. Les variables de vars/ du rôle
   ont une priorité élevée, donc difficiles à remplacer sans modifier le rôle : elles servent aux constantes internes.
+
+## Exercice 11 : PostgreSQL et Vault
+
+Fichiers : roles/postgresql (defaults, tasks), playbooks/database.yml, requirements.yml (collection community.postgresql),
+inventory/group_vars/dbservers/main.yml (db_name, db_user) et inventory/group_vars/dbservers/vault.yml (chiffré avec Ansible Vault,
+contient vault_db_password).
+
+Adaptation à Ubuntu : paquets postgresql, python3-psycopg2 et acl installés avec apt ; le paquet initialise le cluster,
+donc pas de tâche postgresql-setup --initdb (propre à Rocky).
+
+Résultats :
+
+- Première exécution : changed (installation, compte, base), failed=0. Seconde exécution : changed=0.
+- sudo -u postgres psql -c "\l" : la base fsaccloud existe, propriétaire fsacapp.
+- sudo -u postgres psql -c "\du" : le compte fsacapp n'a aucun attribut (ni superuser, ni createdb, ni createrole).
+- PostgreSQL n'écoute qu'en local (127.0.0.1:5432 et [::1]:5432).
+
+Le mot de passe Vault n'est pas dans le dépôt (il est fourni par le fichier désigné par ANSIBLE_VAULT_PASSWORD_FILE
+ou par l'option --ask-vault-pass).
+
+- Une application n'utilise pas le compte postgres (superutilisateur) : si elle est compromise, l'attaquant contrôle tout
+  le serveur de base de données. Un compte dédié, propriétaire de sa seule base, limite les dégâts (moindre privilège).
+- Vault chiffre les secrets au repos, donc le dépôt peut être versionné sans exposer le mot de passe. no_log: true empêche
+  Ansible d'afficher le mot de passe dans la sortie des tâches et dans les journaux.

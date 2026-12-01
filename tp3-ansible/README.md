@@ -62,3 +62,59 @@ Différences entre modules :
 - package : installe ou vérifie un paquet avec le gestionnaire de paquets ; idempotent.
 - file : gère l'état d'un fichier ou répertoire (existence, droits, propriétaire) ; idempotent.
 - copy : dépose un fichier local sur la cible, seulement s'il est différent ; idempotent.
+
+## Exercice 4 : premier playbook
+
+Fichier : playbooks/common.yml (installation de git, curl et vim ; répertoire /opt/fsaccloud ;
+groupe bd2c ; utilisateur etudiant ajouté à bd2c sans perdre ses autres groupes grâce à append: true ;
+fichier /opt/fsaccloud/info.txt contenant le nom du projet).
+
+Commandes : ansible-playbook playbooks/common.yml avec --syntax-check, puis --check --diff, puis exécution réelle.
+
+Résultats :
+
+- La simulation (--check) échoue sur la tâche de l'utilisateur : le groupe bd2c n'a pas été réellement créé,
+  donc il n'existe pas encore. Le mode check est une simulation partielle, pas une garantie de succès.
+- Première exécution réelle : failed=0, unreachable=0, changed=3 par machine.
+- Deuxième exécution : changed=0, failed=0 (idempotence).
+- Vérification : id etudiant montre bd2c et sudo ; info.txt contient FSACCloud.
+
+Vocabulaire :
+
+- Playbook : fichier YAML contenant une liste de plays.
+- Play : associe un groupe de machines (hosts) à une liste de tâches.
+- Tâche : un appel de module avec ses arguments (par exemple package ou file).
+- become : exécuter la tâche avec des privilèges élevés (sudo) ; sans become, apt ou la création d'un utilisateur échouent.
+- ok : l'état voulu était déjà atteint. changed : Ansible a modifié la machine. failed : la tâche a échoué.
+  skipped : la tâche a été ignorée (condition when fausse). unreachable : la machine est injoignable (SSH).
+
+## Exercice 5 : variables et facts
+
+Fichiers : inventory/group_vars/all/main.yml (project_name, project_directory, common_packages),
+inventory/host_vars/web01.yml (web_role, variable propre à web01) et playbooks/facts.yml.
+
+Résultat : le playbook affiche "FSACCloud : Ubuntu" sur les 3 machines, et le rôle propre à web01
+(les autres machines utilisent la valeur par défaut). failed=0.
+
+- Variable : valeur que l'on fournit (project_name). Fact : information collectée automatiquement par Ansible
+  sur la machine (distribution, mémoire, IP).
+- Externaliser les variables (group_vars, host_vars) sépare les données du code : on réutilise le même playbook
+  pour d'autres machines ou environnements en ne changeant que les variables.
+
+## Exercice 6 : conditions et boucles
+
+Fichiers : playbooks/multiplatform.yml, playbooks/loops.yml, inventory/group_vars/all/users.yml
+(groupes extra_groups et liste users).
+
+Résultats :
+
+- multiplatform.yml : la tâche apt s'exécute (os_family = Debian), la tâche dnf est ignorée (skipped=1,
+  os_family n'est pas RedHat), le répertoire /opt/fsaccloud est créé. failed=0.
+- loops.yml : installation des paquets communs, création des groupes devs et admins et des utilisateurs
+  dev01, dev02 et admin01 par boucle. Première exécution : changed ; seconde : changed=0.
+- Vérification : getent passwd dev01 retourne l'utilisateur sur les 3 machines.
+
+- when décide si une tâche s'exécute, selon un fact ou une variable : un même playbook s'adapte à plusieurs
+  distributions (apt pour Debian et Ubuntu, dnf pour RedHat et Rocky) au lieu d'échouer sur la mauvaise.
+- item représente l'élément courant de la liste parcourue par loop ; item.name et item.shell accèdent
+  aux champs d'un élément quand la liste contient des dictionnaires.

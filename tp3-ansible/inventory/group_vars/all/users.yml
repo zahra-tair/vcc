@@ -1,0 +1,5 @@
+extra_groups: [devs, admins]
+users:
+  - {name: dev01, shell: /bin/bash}
+  - {name: dev02, shell: /bin/bash}
+  - {name: admin01, shell: /bin/bash}

@@ -1,0 +1,22 @@
+---
+- name: Boucles sur les paquets, groupes et utilisateurs
+  hosts: all
+  become: true
+  tasks:
+    - name: Installer les paquets communs
+      ansible.builtin.package:
+        name: "{{ item }}"
+        state: present
+      loop: "{{ common_packages }}"
+    - name: Créer les groupes
+      ansible.builtin.group:
+        name: "{{ item }}"
+        state: present
+      loop: "{{ extra_groups }}"
+    - name: Créer les utilisateurs
+      ansible.builtin.user:
+        name: "{{ item.name }}"
+        shell: "{{ item.shell }}"
+        state: present
+        create_home: true
+      loop: "{{ users }}"

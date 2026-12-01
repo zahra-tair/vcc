@@ -1,0 +1,3 @@
+project_name: FSACCloud
+project_directory: /opt/fsaccloud
+common_packages: [git, curl, vim]

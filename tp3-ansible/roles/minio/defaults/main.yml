@@ -1,2 +1,6 @@
 ---
-# defaults file for roles/minio
+minio_data_dir: /srv/minio/data
+minio_api_port: 9000
+minio_console_port: 9001
+minio_buckets: [raw, processed, warehouse]
+minio_root_user: fsacadmin

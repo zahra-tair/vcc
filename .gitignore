@@ -13,3 +13,7 @@ tp1_kvm
 id_*
 !id_*.pub
 bd2c_tp2
+
+# Binaires MinIO fournis par l enseignant : ne jamais versionner
+tp3-ansible/roles/minio/files/minio
+tp3-ansible/roles/minio/files/mc

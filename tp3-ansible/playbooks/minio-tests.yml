@@ -1,0 +1,71 @@
+# playbooks/minio-tests.yml : tests S3 avec le compte applicatif et sans compte
+---
+- name: Tests S3 sur MinIO
+  hosts: objectstorage
+  become: true
+  vars_files:
+    - ../roles/minio/defaults/main.yml
+  vars:
+    app_env:
+      MC_HOST_app: "http://{{ minio_app_user }}:{{ vault_minio_app_password }}@127.0.0.1:{{ minio_api_port }}"
+  tasks:
+    - name: Préparer un fichier de test
+      ansible.builtin.copy:
+        content: "test fsaccloud\n"
+        dest: /tmp/s3-test.txt
+        mode: '0644'
+    - name: Dépôt dans raw avec le compte applicatif
+      ansible.builtin.command:
+        argv: [mc, cp, /tmp/s3-test.txt, "app/raw/test.txt"]
+      environment: "{{ app_env }}"
+      register: put_raw
+      changed_when: false
+      failed_when: false
+      no_log: true
+    - name: Lecture dans raw
+      ansible.builtin.command:
+        argv: [mc, cat, "app/raw/test.txt"]
+      environment: "{{ app_env }}"
+      register: get_raw
+      changed_when: false
+      failed_when: false
+      no_log: true
+    - name: Suppression dans raw
+      ansible.builtin.command:
+        argv: [mc, rm, "app/raw/test.txt"]
+      environment: "{{ app_env }}"
+      register: del_raw
+      changed_when: false
+      failed_when: false
+      no_log: true
+    - name: Dépôt dans processed (doit être refusé)
+      ansible.builtin.command:
+        argv: [mc, cp, /tmp/s3-test.txt, "app/processed/test.txt"]
+      environment: "{{ app_env }}"
+      register: put_other
+      changed_when: false
+      failed_when: false
+      no_log: true
+    - name: Liste de warehouse (doit être refusée)
+      ansible.builtin.command:
+        argv: [mc, ls, "app/warehouse"]
+      environment: "{{ app_env }}"
+      register: ls_other
+      changed_when: false
+      failed_when: false
+      no_log: true
+    - name: Accès anonyme à raw (doit être refusé)
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ minio_api_port }}/raw/test.txt"
+        status_code: [403, 404]
+      register: anon
+    - name: Résultats des tests
+      ansible.builtin.assert:
+        that:
+          - put_raw.rc == 0
+          - "'test fsaccloud' in get_raw.stdout"
+          - del_raw.rc == 0
+          - put_other.rc != 0
+          - ls_other.rc != 0
+          - anon.status in [403, 404]
+        success_msg: "OK : dépôt, lecture et suppression dans raw ; accès refusé à processed, à warehouse et en anonyme"

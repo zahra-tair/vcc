@@ -4,3 +4,8 @@ minio_api_port: 9000
 minio_console_port: 9001
 minio_buckets: [raw, processed, warehouse]
 minio_root_user: fsacadmin
+minio_app_user: fsacapp-s3
+minio_app_policy: fsac-raw-rw
+minio_app_bucket: raw
+minio_ssh_source: 192.168.122.0/24
+minio_allowed_sources: [192.168.122.1, 192.168.122.101]

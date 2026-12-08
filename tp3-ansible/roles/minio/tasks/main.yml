@@ -76,3 +76,83 @@
   loop: "{{ bucket_checks.results }}"
   when: item.rc != 0
   no_log: true
+- name: Déployer la politique S3 limitée au bucket applicatif
+  ansible.builtin.template:
+    src: policy-raw.json.j2
+    dest: "/etc/minio-policy-{{ minio_app_policy }}.json"
+    owner: root
+    group: root
+    mode: '0600'
+- name: Vérifier la politique S3
+  ansible.builtin.command:
+    argv: [mc, admin, policy, info, local, "{{ minio_app_policy }}"]
+  environment:
+    MC_HOST_local: "http://{{ minio_root_user }}:{{ vault_minio_root_password }}@127.0.0.1:{{ minio_api_port }}"
+  register: policy_check
+  changed_when: false
+  failed_when: false
+  no_log: true
+- name: Créer la politique S3
+  ansible.builtin.command:
+    argv: [mc, admin, policy, create, local, "{{ minio_app_policy }}", "/etc/minio-policy-{{ minio_app_policy }}.json"]
+  environment:
+    MC_HOST_local: "http://{{ minio_root_user }}:{{ vault_minio_root_password }}@127.0.0.1:{{ minio_api_port }}"
+  when: policy_check.rc != 0
+  no_log: true
+- name: Vérifier le compte applicatif
+  ansible.builtin.command:
+    argv: [mc, admin, user, info, local, "{{ minio_app_user }}"]
+  environment:
+    MC_HOST_local: "http://{{ minio_root_user }}:{{ vault_minio_root_password }}@127.0.0.1:{{ minio_api_port }}"
+  register: user_check
+  changed_when: false
+  failed_when: false
+  no_log: true
+- name: Créer le compte applicatif
+  ansible.builtin.command:
+    argv: [mc, admin, user, add, local, "{{ minio_app_user }}", "{{ vault_minio_app_password }}"]
+  environment:
+    MC_HOST_local: "http://{{ minio_root_user }}:{{ vault_minio_root_password }}@127.0.0.1:{{ minio_api_port }}"
+  when: user_check.rc != 0
+  no_log: true
+- name: Attacher la politique au compte applicatif
+  ansible.builtin.command:
+    argv: [mc, admin, policy, attach, local, "{{ minio_app_policy }}", "--user", "{{ minio_app_user }}"]
+  environment:
+    MC_HOST_local: "http://{{ minio_root_user }}:{{ vault_minio_root_password }}@127.0.0.1:{{ minio_api_port }}"
+  when: minio_app_policy not in user_check.stdout
+  register: attach_result
+  changed_when: attach_result.rc == 0
+  failed_when: false
+  no_log: true
+- name: Installer le pare-feu ufw
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+- name: Autoriser SSH depuis le réseau du laboratoire
+  community.general.ufw:
+    rule: allow
+    src: "{{ minio_ssh_source }}"
+    port: '22'
+    proto: tcp
+- name: Autoriser l'API S3 pour les machines autorisées
+  community.general.ufw:
+    rule: allow
+    src: "{{ item }}"
+    port: "{{ minio_api_port }}"
+    proto: tcp
+  loop: "{{ minio_allowed_sources }}"
+- name: Autoriser la console pour les machines autorisées
+  community.general.ufw:
+    rule: allow
+    src: "{{ item }}"
+    port: "{{ minio_console_port }}"
+    proto: tcp
+  loop: "{{ minio_allowed_sources }}"
+- name: Refuser le reste du trafic entrant
+  community.general.ufw:
+    default: deny
+    direction: incoming
+- name: Activer le pare-feu
+  community.general.ufw:
+    state: enabled

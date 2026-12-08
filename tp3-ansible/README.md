@@ -192,3 +192,30 @@ ou par l'option --ask-vault-pass).
   le serveur de base de données. Un compte dédié, propriétaire de sa seule base, limite les dégâts (moindre privilège).
 - Vault chiffre les secrets au repos, donc le dépôt peut être versionné sans exposer le mot de passe. no_log: true empêche
   Ansible d'afficher le mot de passe dans la sortie des tâches et dans les journaux.
+
+## Exercice 12 : MinIO (stockage objet)
+
+Rôle `roles/minio`, appliqué au groupe `objectstorage` (s301, 192.168.122.103).
+
+Ce que fait le rôle :
+
+- création d'un groupe et d'un utilisateur système `minio` (sans connexion), dossier de données `/srv/minio/data` en 0750 ;
+- installation des binaires `minio` et `mc`, service systemd, fichier d'environnement en 0600 (identifiants issus de Vault, `no_log: true`) ;
+- vérification de santé de l'API (`uri` avec nouvelles tentatives) ;
+- création des buckets `raw`, `processed` et `warehouse` ;
+- compte applicatif `fsacapp-s3` avec une politique S3 limitée au seul bucket `raw` (lecture/écriture) ;
+- pare-feu ufw : SSH, API (9000) et console (9001) autorisés uniquement depuis les sources prévues, tout le reste refusé.
+
+Résultats :
+
+- Première exécution : changed, failed=0. Seconde exécution : changed=0 (rôle idempotent).
+- `playbooks/minio-tests.yml` : le compte applicatif lit et écrit dans `raw` ; il est refusé sur `processed` et `warehouse`.
+- ufw actif ; l'accès depuis une machine non autorisée est refusé.
+
+Provenance des binaires :
+
+MinIO Community n'est plus distribué en binaires officiels (dl.min.io répond 410 depuis octobre 2025, seul le code source est publié).
+Les binaires ont donc été compilés depuis les sources avec Go sur la machine d'administration. Leurs empreintes SHA-256 sont
+enregistrées dans `roles/minio/files/SHA256SUMS` (versionné). Les binaires eux-mêmes ne sont pas dans le dépôt (`.gitignore`).
+
+Limites : les identifiants administrateur sont dans Vault ; la console (9001) n'est pas exposée hors des sources autorisées ; pas de TLS dans ce TP.

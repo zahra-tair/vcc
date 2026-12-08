@@ -219,3 +219,32 @@ Les binaires ont donc été compilés depuis les sources avec Go sur la machine 
 enregistrées dans `roles/minio/files/SHA256SUMS` (versionné). Les binaires eux-mêmes ne sont pas dans le dépôt (`.gitignore`).
 
 Limites : les identifiants administrateur sont dans Vault ; la console (9001) n'est pas exposée hors des sources autorisées ; pas de TLS dans ce TP.
+
+## Exercice 13 : mini-projet FSACCloud
+
+Un seul point d'entrée : `site.yml`, qui applique le rôle `common` à toutes les machines, `nginx` à `webservers`,
+`postgresql` à `dbservers` et `minio` à `objectstorage`.
+
+Prérequis :
+
+- collection `community.postgresql` (`ansible-galaxy collection install -r requirements.yml`) ;
+- binaires `minio` et `mc` dans `roles/minio/files/` (non versionnés ; leurs empreintes sont dans `SHA256SUMS` et sont vérifiées par le rôle avant l'installation) ;
+- mot de passe Vault fourni par `ANSIBLE_VAULT_PASSWORD_FILE` (fichier hors dépôt).
+
+Paramètres principaux : `inventory/group_vars/` (projet, ports, base, utilisateurs) et `roles/*/defaults/main.yml`.
+Les secrets sont dans `group_vars/dbservers/vault.yml` et `group_vars/objectstorage/vault.yml` (chiffrés).
+
+Exécution :
+
+    export ANSIBLE_VAULT_PASSWORD_FILE=$HOME/.vault_pass_tp3
+    ansible-playbook site.yml
+    ansible-playbook playbooks/tests.yml
+
+Résultats :
+
+- `site.yml` sur les trois machines : failed=0, unreachable=0. Deux exécutions successives : changed=0 partout (idempotence).
+- `playbooks/tests.yml` : failed=0.
+  - web01 : réponse 200 sur le port 80 et sur l'hôte virtuel `fsaccloud.local` (port 8080) ;
+  - db01 : base `fsaccloud` présente, compte `fsacapp` non superutilisateur, PostgreSQL à l'écoute en local uniquement ;
+  - s301 : tests S3 de `minio-tests.yml` réussis (accès au bucket `raw`, refus sur les autres).
+- Restrictions d'accès : ufw sur s301 (SSH, API et console limités aux sources prévues, reste refusé) ; PostgreSQL non exposé au réseau.

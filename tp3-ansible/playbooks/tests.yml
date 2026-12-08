@@ -1,0 +1,51 @@
+---
+- name: Tests HTTP sur le serveur web
+  hosts: webservers
+  tasks:
+    - name: Site par défaut sur le port 80
+      ansible.builtin.uri:
+        url: http://127.0.0.1:80/
+        status_code: 200
+
+    - name: Hôte virtuel FSACCloud sur le port 8080
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ web_port }}/"
+        headers:
+          Host: "{{ server_name }}"
+        status_code: 200
+
+- name: Tests PostgreSQL sur le serveur de base de données
+  hosts: dbservers
+  become: true
+  become_user: postgres
+  tasks:
+    - name: La base applicative existe
+      ansible.builtin.command:
+        argv: [psql, -tAc, "SELECT 1 FROM pg_database WHERE datname='{{ db_name }}'"]
+      register: db_exists
+      changed_when: false
+      failed_when: db_exists.stdout | trim != '1'
+
+    - name: Le compte applicatif existe et n'est pas superutilisateur
+      ansible.builtin.command:
+        argv: [psql, -tAc, "SELECT rolsuper FROM pg_roles WHERE rolname='{{ db_user }}'"]
+      register: role_super
+      changed_when: false
+      failed_when: role_super.stdout | trim != 'f'
+
+    - name: Lire les ports en écoute
+      become_user: root
+      ansible.builtin.command: ss -tln
+      register: listening
+      changed_when: false
+
+    - name: PostgreSQL n'écoute qu'en local
+      ansible.builtin.assert:
+        that:
+          - "'127.0.0.1:5432' in listening.stdout"
+          - "'0.0.0.0:5432' not in listening.stdout"
+          - "'*:5432' not in listening.stdout"
+        success_msg: PostgreSQL est limité aux adresses locales
+
+- name: Tests S3 sur MinIO
+  ansible.builtin.import_playbook: minio-tests.yml

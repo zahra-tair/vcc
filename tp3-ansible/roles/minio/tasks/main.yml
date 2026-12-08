@@ -17,6 +17,15 @@
     owner: minio
     group: minio
     mode: '0750'
+- name: Vérifier le SHA-256 des binaires avant installation
+  ansible.builtin.command:
+    cmd: sha256sum --check --strict SHA256SUMS
+    chdir: "{{ role_path }}/files"
+  delegate_to: localhost
+  become: false
+  run_once: true
+  changed_when: false
+
 - name: Installer les binaires minio et mc
   ansible.builtin.copy:
     src: "{{ item }}"

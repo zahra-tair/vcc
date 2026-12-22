@@ -1,0 +1,14 @@
+# Volumes LXD persistants (pool default, backend dir)
+volumes:
+  - name: data
+    usage: test de persistance de l'exercice 5 (conservé)
+  - name: pgdata
+    usage: données PostgreSQL
+    mount: /var/lib/postgresql
+    service_user: postgres
+    mode: "0700"
+  - name: miniodata
+    usage: données MinIO (objets)
+    mount: /srv/minio/data
+    service_user: minio
+    mode: "0750"

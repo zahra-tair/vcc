@@ -1,0 +1,8 @@
+name: small
+description: ""
+config:
+  limits.cpu: "1"
+  limits.memory: 1GiB
+devices: {}
+used_by: []
+project: default

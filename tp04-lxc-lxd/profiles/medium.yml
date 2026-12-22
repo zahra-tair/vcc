@@ -1,0 +1,8 @@
+name: medium
+description: ""
+config:
+  limits.cpu: "2"
+  limits.memory: 2GiB
+devices: {}
+used_by: []
+project: default

@@ -1,0 +1,8 @@
+name: large
+description: ""
+config:
+  limits.cpu: "4"
+  limits.memory: 4GiB
+devices: {}
+used_by: []
+project: default

@@ -1,0 +1,10 @@
+#cloud-config
+users:
+  - name: clouduser
+    groups: sudo
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys:
+      - {{ ssh_public_key }}
+packages: [python3, openssh-server, curl, git]
+ssh_pwauth: false

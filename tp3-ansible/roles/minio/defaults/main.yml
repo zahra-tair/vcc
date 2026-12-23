@@ -9,3 +9,6 @@ minio_app_policy: fsac-raw-rw
 minio_app_bucket: raw
 minio_ssh_source: 192.168.122.0/24
 minio_allowed_sources: [192.168.122.1, 192.168.122.101]
+
+# Gérer le pare-feu ufw dans le rôle (false dans un conteneur LXD)
+minio_manage_firewall: true

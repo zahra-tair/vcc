@@ -1,0 +1,24 @@
+---
+- name: Configuration commune
+  hosts: all
+  become: true
+  roles:
+    - common
+
+- name: Serveurs web
+  hosts: webservers
+  become: true
+  roles:
+    - nginx
+
+- name: Serveurs de base de données
+  hosts: dbservers
+  become: true
+  roles:
+    - postgresql
+
+- name: Stockage objet
+  hosts: objectstorage
+  become: true
+  roles:
+    - minio

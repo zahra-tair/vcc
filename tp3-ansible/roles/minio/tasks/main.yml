@@ -134,34 +134,37 @@
   changed_when: attach_result.rc == 0
   failed_when: false
   no_log: true
-- name: Installer le pare-feu ufw
-  ansible.builtin.apt:
-    name: ufw
-    state: present
-- name: Autoriser SSH depuis le réseau du laboratoire
-  community.general.ufw:
-    rule: allow
-    src: "{{ minio_ssh_source }}"
-    port: '22'
-    proto: tcp
-- name: Autoriser l'API S3 pour les machines autorisées
-  community.general.ufw:
-    rule: allow
-    src: "{{ item }}"
-    port: "{{ minio_api_port }}"
-    proto: tcp
-  loop: "{{ minio_allowed_sources }}"
-- name: Autoriser la console pour les machines autorisées
-  community.general.ufw:
-    rule: allow
-    src: "{{ item }}"
-    port: "{{ minio_console_port }}"
-    proto: tcp
-  loop: "{{ minio_allowed_sources }}"
-- name: Refuser le reste du trafic entrant
-  community.general.ufw:
-    default: deny
-    direction: incoming
-- name: Activer le pare-feu
-  community.general.ufw:
-    state: enabled
+- name: Pare-feu ufw (désactivable pour les conteneurs)
+  when: minio_manage_firewall | default(true)
+  block:
+    - name: Installer le pare-feu ufw
+      ansible.builtin.apt:
+        name: ufw
+        state: present
+    - name: Autoriser SSH depuis le réseau du laboratoire
+      community.general.ufw:
+        rule: allow
+        src: "{{ minio_ssh_source }}"
+        port: '22'
+        proto: tcp
+    - name: Autoriser l'API S3 pour les machines autorisées
+      community.general.ufw:
+        rule: allow
+        src: "{{ item }}"
+        port: "{{ minio_api_port }}"
+        proto: tcp
+      loop: "{{ minio_allowed_sources }}"
+    - name: Autoriser la console pour les machines autorisées
+      community.general.ufw:
+        rule: allow
+        src: "{{ item }}"
+        port: "{{ minio_console_port }}"
+        proto: tcp
+      loop: "{{ minio_allowed_sources }}"
+    - name: Refuser le reste du trafic entrant
+      community.general.ufw:
+        default: deny
+        direction: incoming
+    - name: Activer le pare-feu
+      community.general.ufw:
+        state: enabled

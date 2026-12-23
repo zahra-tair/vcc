@@ -1,0 +1,30 @@
+---
+- name: Test de Nginx
+  hosts: webservers
+  tasks:
+    - name: Site par défaut sur le port 80
+      ansible.builtin.uri:
+        url: http://127.0.0.1:80/
+        status_code: 200
+
+    - name: Hôte virtuel FSACCloud
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ web_port }}/"
+        headers:
+          Host: "{{ server_name }}"
+        status_code: 200
+
+- name: Test de PostgreSQL
+  hosts: dbservers
+  tasks:
+    - name: pg_isready
+      ansible.builtin.command: pg_isready
+      changed_when: false
+
+- name: Test de MinIO
+  hosts: objectstorage
+  tasks:
+    - name: Santé du service (port 9000)
+      ansible.builtin.uri:
+        url: http://127.0.0.1:9000/minio/health/live
+        status_code: 200

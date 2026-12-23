@@ -1,0 +1,4 @@
+containers:
+  - {name: ct-web, image: "ubuntu:24.04", profile: medium, role: nginx}
+  - {name: ct-db, image: "ubuntu:24.04", profile: large, role: postgresql}
+  - {name: ct-s3, image: "ubuntu:24.04", profile: large, role: minio}
